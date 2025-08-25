@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pac-Man Mejorado</title>
+  <style>
+    /* Importar fuentes de Google */
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Press+Start+2P&display=swap');
+
+    /* Variables CSS para colores */
+    :root {
+      --primary-bg: #0a0a0a;
+      --secondary-bg: #1a1a2e;
+      --accent-color: #ffd700;
+      --text-color: #ffffff;
+      --score-color: #00ff88;
+      --game-over-color: #ff4757;
+      --win-color: #2ed573;
+      --wall-color: #4a90e2;
+      --path-color: #1a1a2e;
+      --point-color: #ffffff;
+      --special-point-color: #ffd700;
+
+      /* Nuevos colores para mejoras visuales */
+      --wall-glow: #6ba4ff;
+      --path-pattern: #2a2a4a;
+      --pacman-yellow: #ffeb3b;
+      --ghost-red: #ff5252;
+      --ghost-orange: #ff9800;
+      --ghost-cyan: #00bcd4;
+      --ghost-pink: #e91e63;
+      --ghost-scared: #3f51b5;
+    }
+
+    /* Reset y estilos base */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: linear-gradient(135deg, var(--primary-bg) 0%, var(--secondary-bg) 100%);
+      color: var(--text-color);
+      font-family: 'Orbitron', monospace;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Efecto de partículas de fondo mejorado */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image:
+        radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.4) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(255, 215, 0, 0.4) 0%, transparent 50%),
+        radial-gradient(circle at 40% 40%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+        radial-gradient(circle at 60% 60%, rgba(255, 87, 51, 0.2) 0%, transparent 50%);
+      animation: backgroundFloat 25s ease-in-out infinite;
+      z-index: -1;
+    }
+
+    @keyframes backgroundFloat {
+      0%, 100% {
+        transform: translateY(0px) rotate(0deg) scale(1);
+        opacity: 0.8;
+      }
+      25% {
+        transform: translateY(-15px) rotate(0.5deg) scale(1.02);
+        opacity: 1;
+      }
+      50% {
+        transform: translateY(-25px) rotate(1deg) scale(1.05);
+        opacity: 0.9;
+      }
+      75% {
+        transform: translateY(-10px) rotate(0.3deg) scale(1.01);
+        opacity: 1;
+      }
+    }
+
+    /* Contenedor principal del juego mejorado */
+    .game-container {
+      position: relative;
+      background: linear-gradient(145deg, rgba(26, 26, 46, 0.95), rgba(10, 10, 20, 0.9));
+      border-radius: 25px;
+      padding: 35px;
+      box-shadow:
+        0 25px 50px rgba(0, 0, 0, 0.6),
+        0 0 0 1px rgba(255, 255, 255, 0.15),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        0 0 30px rgba(255, 215, 0, 0.1);
+      backdrop-filter: blur(15px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      animation: containerAppear 1.2s ease-out;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Efecto de borde brillante */
+    .game-container::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      border-radius: 25px;
+      padding: 2px;
+      background: linear-gradient(45deg, var(--accent-color), #ff6b6b, var(--accent-color));
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask-composite: exclude;
+      opacity: 0.7;
+      animation: borderGlow 3s ease-in-out infinite;
+    }
+
+    @keyframes borderGlow {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes containerAppear {
+      from {
+        opacity: 0;
+        transform: translateY(40px) scale(0.85);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Título del juego mejorado */
+    .game-title {
+      text-align: left;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 2.8rem;
+      color: var(--accent-color);
+      margin-bottom: 35px;
+      text-shadow:
+        0 0 4px var(--accent-color),
+        0 0 8px var(--accent-color),
+        0 0 16px var(--accent-color),
+        0 0 24px var(--accent-color);
+      animation: titleGlow 2.5s ease-in-out infinite alternate;
+      position: relative;
+      z-index: 2;
+    }
+
+    .game-title::after {
+      content: '';
+      position: absolute;
+      bottom: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--accent-color), transparent);
+      border-radius: 2px;
+      animation: titleLine 3s ease-in-out infinite;
+    }
+
+    @keyframes titleLine {
+      0%, 100% { opacity: 0.3; transform: translateX(-50%) scaleX(0.5); }
+      50% { opacity: 1; transform: translateX(-50%) scaleX(1); }
+    }
+
+    @keyframes titleGlow {
+      from {
+        text-shadow:
+          0 0 10px var(--accent-color),
+          0 0 20px var(--accent-color),
+          0 0 30px var(--accent-color),
+          0 0 40px var(--accent-color);
+        transform: scale(1);
+      }
+      to {
+        text-shadow:
+          0 0 15px var(--accent-color),
+          0 0 25px var(--accent-color),
+          0 0 35px var(--accent-color),
+          0 0 45px var(--accent-color);
+        transform: scale(1.05);
+      }
+    }
+
+    /* Canvas del juego mejorado */
+    canvas {
+      background:
+        linear-gradient(45deg, var(--path-pattern) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--path-pattern) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--path-pattern) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--path-pattern) 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+      border: 4px solid var(--accent-color);
+      border-radius: 20px;
+      box-shadow:
+        0 0 25px rgba(255, 215, 0, 0.6),
+        0 0 50px rgba(255, 215, 0, 0.3),
+        inset 0 0 25px rgba(0, 0, 0, 0.4),
+        0 8px 16px rgba(0, 0, 0, 0.3);
+      display: block;
+      margin: 0 auto;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Efecto de borde brillante para el canvas */
+    canvas::before {
+      content: '';
+      position: absolute;
+      top: -2px;
+      left: -2px;
+      right: -2px;
+      bottom: -2px;
+      background: linear-gradient(45deg, var(--accent-color), #ff6b6b, #4ecdc4, var(--accent-color));
+      border-radius: 20px;
+      z-index: -1;
+      animation: canvasBorder 4s linear infinite;
+      background-size: 400% 400%;
+    }
+
+    @keyframes canvasBorder {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    canvas:hover {
+      transform: scale(1.03) rotate(0.5deg);
+      box-shadow:
+        0 0 35px rgba(255, 215, 0, 0.8),
+        0 0 70px rgba(255, 215, 0, 0.4),
+        inset 0 0 25px rgba(0, 0, 0, 0.4),
+        0 12px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Puntuación mejorada */
+    .score {
+      position: absolute;
+      top: 25px;
+      right: 25px;
+      background: linear-gradient(135deg, rgba(0, 255, 136, 0.95), rgba(0, 255, 136, 0.8));
+      color: var(--primary-bg);
+      font-size: 1rem;
+      font-weight: 800;
+      padding: 10px 20px;
+      border-radius: 30px;
+      box-shadow:
+        0 10px 20px rgba(0, 255, 136, 0.4),
+        inset 0 2px 0 rgba(255, 255, 255, 0.3),
+        0 0 20px rgba(0, 255, 136, 0.3);
+      backdrop-filter: blur(15px);
+      border: 2px solid rgba(0, 255, 136, 0.4);
+      animation: scorePulse 2.5s ease-in-out infinite;
+      font-family: 'Orbitron', monospace;
+      letter-spacing: 1px;
+    }
+
+    @keyframes scorePulse {
+      0%, 100% {
+        transform: scale(1) rotate(0deg);
+        box-shadow:
+          0 10px 20px rgba(0, 255, 136, 0.4),
+          inset 0 2px 0 rgba(255, 255, 255, 0.3),
+          0 0 20px rgba(0, 255, 136, 0.3);
+      }
+      50% {
+        transform: scale(1.08) rotate(0.5deg);
+        box-shadow:
+          0 15px 30px rgba(0, 255, 136, 0.6),
+          inset 0 2px 0 rgba(255, 255, 255, 0.4),
+          0 0 30px rgba(0, 255, 136, 0.5);
+      }
+    }
+
+    /* Mensajes de fin de juego mejorados */
+    .game-over, .win-message {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Press Start 2P', cursive;
+      font-size: 2.2rem;
+      font-weight: bold;
+      padding: 35px 55px;
+      border-radius: 25px;
+      text-align: center;
+      display: none;
+      animation: messageAppear 0.6s ease-out;
+      box-shadow:
+        0 25px 50px rgba(0, 0, 0, 0.6),
+        0 0 0 2px rgba(255, 255, 255, 0.2),
+        0 0 30px rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(20px);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      z-index: 1000;
+    }
+
+    .game-over {
+      background: linear-gradient(135deg, rgba(255, 71, 87, 0.95), rgba(255, 71, 87, 0.8));
+      color: white;
+      border: 3px solid rgba(255, 71, 87, 0.6);
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    .win-message {
+      background: linear-gradient(135deg, rgba(46, 213, 115, 0.95), rgba(46, 213, 115, 0.8));
+      color: white;
+      border: 3px solid rgba(46, 213, 115, 0.6);
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    @keyframes messageAppear {
+      from {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.3) rotate(-10deg);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1) rotate(0deg);
+      }
+    }
+
+    /* Controles del juego mejorados */
+    .controls {
+      text-align: center;
+      margin-top: 25px;
+      color: rgba(255, 255, 255, 0.8);
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    .controls p {
+      margin: 8px 0;
+      transition: all 0.3s ease;
+    }
+
+    .controls p:hover {
+      color: var(--accent-color);
+      transform: translateX(5px);
+    }
+
+    .controls strong {
+      color: var(--accent-color);
+      text-shadow: 0 0 10px var(--accent-color);
+      font-weight: 700;
+    }
+
+    /* Responsive design mejorado */
+    @media (max-width: 768px) {
+      .game-container {
+        padding: 25px;
+        margin: 20px;
+        border-radius: 20px;
+      }
+
+      .game-title {
+        font-size: 2rem;
+        margin-bottom: 25px;
+      }
+
+      .score {
+        position: relative;
+        top: auto;
+        right: auto;
+        margin-bottom: 25px;
+        text-align: center;
+        font-size: 1.1rem;
+        padding: 15px 25px;
+      }
+
+      canvas {
+        width: 100%;
+        max-width: 400px;
+        height: auto;
+        border-width: 3px;
+      }
+    }
+
+    /* Efectos de partículas flotantes mejorados */
+    .floating-particles {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .particle {
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      background: var(--accent-color);
+      border-radius: 50%;
+      animation: float 8s infinite linear;
+      box-shadow: 0 0 6px var(--accent-color);
+    }
+
+    .particle:nth-child(even) {
+      background: #ff6b6b;
+      box-shadow: 0 0 6px #ff6b6b;
+      animation-duration: 10s;
+    }
+
+    .particle:nth-child(3n) {
+      background: #4ecdc4;
+      box-shadow: 0 0 6px #4ecdc4;
+      animation-duration: 12s;
+    }
+
+    @keyframes float {
+      0% {
+        transform: translateY(100vh) rotate(0deg) scale(0);
+        opacity: 0;
+      }
+      10% {
+        opacity: 1;
+        transform: translateY(90vh) rotate(36deg) scale(1);
+      }
+      90% {
+        opacity: 1;
+        transform: translateY(10vh) rotate(324deg) scale(1);
+      }
+      100% {
+        transform: translateY(-100px) rotate(360deg) scale(0);
+        opacity: 0;
+      }
+    }
+
+    /* Efectos adicionales para elementos del juego */
+    .game-container::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background:
+        radial-gradient(circle at 20% 80%, rgba(255, 215, 0, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(255, 107, 107, 0.1) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 1;
+      border-radius: 25px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Partículas flotantes -->
+  <div class="floating-particles" id="particles"></div>
+
+  <div class="game-container">
+    <h1 class="game-title">PAC-MAN</h1>
+
+    <div class="score" id="score">PUNTUACIÓN: 0</div>
+    <div class="game-over" id="gameOver">GAME OVER</div>
+    <div class="win-message" id="winMessage">¡VICTORIA!</div>
+
+    <canvas id="gameCanvas" width="500" height="500"></canvas>
+
+    <div class="controls">
+      <p>Usa las <strong>flechas del teclado</strong> para mover a Pac-Man</p>
+      <p>Come todas las pastillas para ganar</p>
+    </div>
+  </div>
+
+  <script>
+    // ========================================
+    // VARIABLES GLOBALES DEL JUEGO
+    // ========================================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Configuración del mapa
+    const rows = 15;
+    const cols = 15;
+    const cellSize = canvas.width / cols;
+
+    // Colores del juego
+    const wallColor = "blue";
+    const pathColor = "black";
+    const pointColor = "white";
+    const specialPointColor = "#FFFF00";
+    const ghostColor = "red";
+    const ghostScaredColor = "blue";
+
+    // Estado del juego
+    let map = Array.from({ length: rows }, () => Array(cols).fill(1));
+    let points = Array.from({ length: rows }, () => Array(cols).fill(false));
+    let specialPoints = [];
+    let score = 0;
+    let gameOver = false;
+    let animationId = null;
+
+    // Estado de Pac-Man
+    let pacMan = { x: 1, y: 1 };
+    let lastDirection = "right";
+
+    // Estado de invencibilidad
+    let isInvincible = false;
+    let invincibilityTimeout = null;
+
+    // Fantasmas
+    let ghosts = [
+      { x: 5, y: 5, direction: getRandomDirection(), color: "red" },
+      { x: 9, y: 9, direction: getRandomDirection(), color: "orange" },
+      { x: 12, y: 3, direction: getRandomDirection(), color: "cyan" },
+    ];
+
+    let ghostHouse = { x: 0, y: 0 };
+
+    // ========================================
+    // FUNCIONES UTILITARIAS
+    // ========================================
+    
+    /**
+     * Genera una dirección aleatoria para el movimiento de los fantasmas
+     * @returns {Object} Objeto con propiedades dx y dy que representan el cambio en x e y
+     * @example
+     * // Retorna una de estas opciones:
+     * // { dx: 1, dy: 0 }  - Mover a la derecha
+     * // { dx: -1, dy: 0 } - Mover a la izquierda
+     * // { dx: 0, dy: 1 }  - Mover hacia abajo
+     * // { dx: 0, dy: -1 } - Mover hacia arriba
+     */
+    function getRandomDirection() {
+      const dirs = [
+        { dx: 1, dy: 0 },
+        { dx: -1, dy: 0 },
+        { dx: 0, dy: 1 },
+        { dx: 0, dy: -1 },
+      ];
+      return dirs[Math.floor(Math.random() * dirs.length)];
+    }
+
+    // ========================================
+    // GENERACIÓN DEL MAPA
+    // ========================================
+    
+    /**
+     * Genera el mapa del juego de forma aleatoria con muros, caminos y puntos
+     * 
+     * Esta función:
+     * 1. Crea muros aleatorios con 30% de probabilidad
+     * 2. Asegura que los bordes del mapa estén libres
+     * 3. Valida que todo el mapa sea accesible
+     * 4. Crea la casa de fantasmas
+     * 5. Corrige caminos aislados
+     * 
+     * @returns {void}
+     * @see validateMapAccessibility
+     * @see createGhostHouse
+     * @see fixIsolatedPaths
+     */
+    function generateMap() {
+      // Generar muros aleatorios (30% de probabilidad)
+      for (let y = 1; y < rows - 1; y++) {
+        for (let x = 1; x < cols - 1; x++) {
+          map[y][x] = Math.random() < 0.3 ? 1 : 0;
+        }
+      }
+
+      // Asegurar que los bordes estén libres
+      for (let i = 0; i < rows; i++) {
+        map[i][0] = map[i][cols - 1] = 0;
+      }
+      for (let j = 0; j < cols; j++) {
+        map[0][j] = map[rows - 1][j] = 0;
+      }
+
+      // Validar accesibilidad usando BFS
+      validateMapAccessibility();
+      
+      // Crear casa de fantasmas
+      createGhostHouse();
+      
+      // Corregir caminos aislados
+      fixIsolatedPaths();
+    }
+
+    /**
+     * Valida que todo el mapa sea accesible usando el algoritmo BFS (Breadth-First Search)
+     * 
+     * Esta función:
+     * 1. Comienza desde la posición inicial de Pac-Man
+     * 2. Explora todas las celdas accesibles usando BFS
+     * 3. Marca las celdas visitadas
+     * 4. Coloca puntos solo en celdas accesibles
+     * 5. Coloca pastillas especiales en esquinas accesibles
+     * 
+     * @returns {void}
+     * @see generateMap
+     */
+    function validateMapAccessibility() {
+      const visited = Array.from({ length: rows }, () => Array(cols).fill(false));
+      const queue = [];
+      queue.push({ x: pacMan.x, y: pacMan.y });
+      visited[pacMan.y][pacMan.x] = true;
+
+      const directions = [
+        { dx: 1, dy: 0 },
+        { dx: -1, dy: 0 },
+        { dx: 0, dy: 1 },
+        { dx: 0, dy: -1 }
+      ];
+
+      while (queue.length > 0) {
+        const { x, y } = queue.shift();
+
+        directions.forEach(({ dx, dy }) => {
+          const nx = x + dx;
+          const ny = y + dy;
+
+          if (
+            nx >= 0 && nx < cols &&
+            ny >= 0 && ny < rows &&
+            map[ny][nx] === 0 &&
+            !visited[ny][nx]
+          ) {
+            visited[ny][nx] = true;
+            queue.push({ x: nx, y: ny });
+          }
+        });
+      }
+
+      // Colocar puntos solo en celdas accesibles
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          points[y][x] = visited[y][x] && map[y][x] === 0;
+        }
+      }
+
+      // Colocar pastillas especiales en esquinas accesibles
+      const possibleSpecials = [
+        { x: 0, y: 0 },
+        { x: 0, y: cols - 1 },
+        { x: rows - 1, y: 0 },
+        { x: rows - 1, y: cols - 1 }
+      ];
+      specialPoints = possibleSpecials.filter(p => visited[p.x][p.y]);
+    }
+
+    /**
+     * Crea la casa de fantasmas en el centro del mapa
+     * 
+     * La casa de fantasmas:
+     * - Tiene dimensiones de 5x3 celdas
+     * - Está centrada en el mapa
+     * - Tiene paredes en todos los lados excepto una puerta inferior
+     * - No contiene puntos para comer
+     * - Tiene un camino de salida hacia abajo
+     * 
+     * @returns {void}
+     * @see generateMap
+     */
+    function createGhostHouse() {
+      const houseWidth = 5;
+      const houseHeight = 3;
+      const startX = Math.floor((cols - houseWidth) / 2);
+      const startY = Math.floor((rows - houseHeight) / 2);
+
+      // Crear espacio interior de la casa
+      for (let y = startY; y < startY + houseHeight; y++) {
+        for (let x = startX; x < startX + houseWidth; x++) {
+          map[y][x] = 0;
+          points[y][x] = false;
+        }
+      }
+
+      // Crear paredes de la casa
+      for (let x = startX; x < startX + houseWidth; x++) {
+        map[startY][x] = 1;           // Techo
+        map[startY + houseHeight - 1][x] = 1;   // Piso
+      }
+
+      for (let y = startY; y < startY + houseHeight; y++) {
+        map[y][startX] = 1;           // Pared izquierda
+        map[y][startX + houseWidth - 1] = 1;    // Pared derecha
+      }
+
+      // Crear puerta de salida
+      const doorX = startX + Math.floor(houseWidth / 2);
+      map[startY + houseHeight - 1][doorX] = 0;
+
+      ghostHouse = { x: doorX, y: startY + 1 };
+
+      // Asegurar camino de salida
+      const frontY = startY + houseHeight;
+      if (frontY < rows) {
+        map[frontY][doorX] = 0;
+        if (frontY + 1 < rows) map[frontY + 1][doorX] = 0;
+        if (frontY + 2 < rows) map[frontY + 2][doorX] = 0;
+      }
+    }
+
+    /**
+     * Corrige caminos aislados convirtiéndolos en muros
+     * 
+     * Un camino aislado es una celda que está completamente rodeada por muros
+     * en las cuatro direcciones (arriba, abajo, izquierda, derecha).
+     * Esta función convierte estos caminos inútiles en muros para mejorar
+     * la jugabilidad del mapa.
+     * 
+     * @returns {void}
+     * @see generateMap
+     */
+    function fixIsolatedPaths() {
+      for (let y = 1; y < rows - 1; y++) {
+        for (let x = 1; x < cols - 1; x++) {
+          if (
+            map[y][x] === 0 && // centro es camino
+            map[y - 1][x] === 1 && // arriba es muro
+            map[y + 1][x] === 1 && // abajo es muro
+            map[y][x - 1] === 1 && // izquierda es muro
+            map[y][x + 1] === 1    // derecha es muro
+          ) {
+            map[y][x] = 1; // convertir en muro
+          }
+        }
+      }
+    }
+
+    // ========================================
+    // RENDERIZADO DEL JUEGO
+    // ========================================
+    
+    /**
+     * Dibuja todo el mapa del juego con efectos visuales
+     * 
+     * Esta función coordina el renderizado de todos los elementos del juego:
+     * 1. Limpia el canvas
+     * 2. Aplica efectos de sombra globales
+     * 3. Dibuja muros y caminos
+     * 4. Dibuja pastillas especiales
+     * 5. Dibuja Pac-Man
+     * 6. Dibuja fantasmas
+     * 
+     * @returns {void}
+     * @see drawWallsAndPaths
+     * @see drawSpecialPoints
+     * @see drawPacMan
+     * @see drawGhosts
+     */
+    function drawMap() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Efecto de sombra para todo el mapa
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetX = 2;
+      ctx.shadowOffsetY = 2;
+
+      // Dibujar muros y caminos
+      drawWallsAndPaths();
+      
+      // Dibujar pastillas especiales
+      drawSpecialPoints();
+      
+      // Dibujar Pac-Man
+      drawPacMan();
+      
+      // Dibujar fantasmas
+      drawGhosts();
+    }
+
+    /**
+     * Dibuja los muros y caminos del mapa con efectos visuales
+     * 
+     * Para cada celda del mapa:
+     * - Si es un muro (valor 1): dibuja un rectángulo azul con efecto de brillo
+     * - Si es un camino (valor 0): dibuja un rectángulo negro
+     * - Si contiene un punto: dibuja un círculo blanco con efectos de brillo
+     * 
+     * @returns {void}
+     * @see drawMap
+     */
+    function drawWallsAndPaths() {
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          let px = x * cellSize;
+          let py = y * cellSize;
+
+          if (map[y][x] === 1) {
+            // Muros con gradiente y brillo
+            const gradient = ctx.createLinearGradient(px, py, px + cellSize, py + cellSize);
+            gradient.addColorStop(0, wallColor);
+            gradient.addColorStop(0.5, wallColor);
+            gradient.addColorStop(1, wallColor);
+
+            ctx.fillStyle = gradient;
+            ctx.fillRect(px, py, cellSize, cellSize);
+
+            // Efecto de brillo en los muros
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.fillRect(px + 2, py + 2, cellSize - 4, 2);
+            ctx.fillRect(px + 2, py + 2, 2, cellSize - 4);
+          } else {
+            // Caminos con patrón mejorado
+            ctx.fillStyle = pathColor;
+            ctx.fillRect(px, py, cellSize, cellSize);
+
+            if (points[y][x]) {
+              // Puntos con efecto de brillo
+              ctx.shadowColor = 'rgba(255, 255, 255, 0.8)';
+              ctx.shadowBlur = 15;
+              ctx.fillStyle = pointColor;
+              ctx.beginPath();
+              ctx.arc(px + cellSize / 2, py + cellSize / 2, cellSize / 6, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Efecto de brillo interno
+              ctx.shadowBlur = 0;
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+              ctx.beginPath();
+              ctx.arc(px + cellSize / 2, py + cellSize / 2, cellSize / 12, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+      }
+    }
+
+    /**
+     * Dibuja las pastillas especiales con efectos de pulso y brillo
+     * 
+     * Las pastillas especiales:
+     * - Son más grandes que los puntos normales
+     * - Tienen un efecto de pulso que cambia su tamaño
+     * - Emiten un brillo dorado
+     * - Tienen un brillo interno blanco
+     * - Se colocan en las esquinas del mapa
+     * 
+     * @returns {void}
+     * @see drawMap
+     */
+    function drawSpecialPoints() {
+      specialPoints.forEach(p => {
+        const px = p.y * cellSize;
+        const py = p.x * cellSize;
+
+        // Efecto de pulso para pastillas especiales
+        const pulseSize = cellSize / 3 + Math.sin(Date.now() * 0.01) * 2;
+
+        ctx.shadowColor = 'rgba(255, 215, 0, 0.8)';
+        ctx.shadowBlur = 20;
+        ctx.fillStyle = specialPointColor;
+        ctx.beginPath();
+        ctx.arc(px + cellSize / 2, py + cellSize / 2, pulseSize, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Brillo interno
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+        ctx.beginPath();
+        ctx.arc(px + cellSize / 2, py + cellSize / 2, pulseSize * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    /**
+     * Dibuja Pac-Man con dirección visual y animación de boca
+     * 
+     * Pac-Man se dibuja como un círculo amarillo con una boca que se abre
+     * en la dirección del movimiento. La dirección visual se determina
+     * por la última tecla presionada por el jugador.
+     * 
+     * @returns {void}
+     * @see drawMap
+     * @see lastDirection
+     */
+    function drawPacMan() {
+      const centerX = pacMan.x * cellSize + cellSize / 2;
+      const centerY = pacMan.y * cellSize + cellSize / 2;
+      const radius = cellSize / 3;
+      const mouthAngle = 0.3 * Math.PI;
+
+      // Determina dirección visual según última tecla presionada
+      let angle = 0; // derecha por defecto
+      if (lastDirection === "up") angle = 1.5 * Math.PI;
+      else if (lastDirection === "down") angle = 0.5 * Math.PI;
+      else if (lastDirection === "left") angle = Math.PI;
+
+      ctx.fillStyle = "yellow";
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY);
+      ctx.arc(centerX, centerY, radius, angle + mouthAngle, angle - mouthAngle, false);
+      ctx.lineTo(centerX, centerY);
+      ctx.fill();
+    }
+
+    /**
+     * Dibuja todos los fantasmas con efectos visuales
+     * 
+     * Cada fantasma se dibuja con:
+     * - Cuerpo de color específico (rojo, naranja, cian)
+     * - Cuerpo azul cuando Pac-Man está invencible
+     * - Ojos blancos con pupilas azules
+     * - Piernas onduladas en la parte inferior
+     * - Efectos de sombra y brillo
+     * 
+     * @returns {void}
+     * @see drawMap
+     * @see isInvincible
+     * @see ghosts
+     */
+    function drawGhosts() {
+      ghosts.forEach(g => {
+        const x = g.x * cellSize;
+        const y = g.y * cellSize;
+        const w = cellSize;
+        const h = cellSize;
+
+        const bodyColor = isInvincible && !g.eaten ? ghostScaredColor : g.color;
+        const eyeColor = "white";
+        const pupilColor = "blue";
+
+        ctx.fillStyle = bodyColor;
+
+        // Dibujar cuerpo del fantasma
+        ctx.beginPath();
+        ctx.moveTo(x, y + h); // Pie izquierda
+
+        // Piernas onduladas abajo
+        const waves = 3;
+        const waveWidth = w / waves;
+        for (let i = 0; i < waves; i++) {
+          const cx = x + i * waveWidth + waveWidth / 2;
+          const cy = y + h;
+          ctx.quadraticCurveTo(cx, cy - 4, x + (i + 1) * waveWidth, cy);
+        }
+
+        ctx.lineTo(x + w, y + h); // Pie derecha
+        ctx.lineTo(x + w, y + h / 2); // Lateral derecho
+        ctx.arc(x + w / 2, y + h / 2, w / 2, 0, Math.PI, true); // Cabeza
+        ctx.lineTo(x, y + h / 2); // Lateral izquierdo
+        ctx.closePath();
+        ctx.fill();
+
+        // Ojos
+        const eyeRadius = w / 6;
+        const eyeOffsetX = w / 5;
+        const eyeOffsetY = h / 4;
+
+        // Ojo izquierdo
+        ctx.fillStyle = eyeColor;
+        ctx.beginPath();
+        ctx.arc(x + w / 2 - eyeOffsetX, y + eyeOffsetY, eyeRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ojo derecho
+        ctx.beginPath();
+        ctx.arc(x + w / 2 + eyeOffsetX, y + eyeOffsetY, eyeRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pupilas
+        const pupilRadius = eyeRadius / 2;
+        ctx.fillStyle = pupilColor;
+
+        // Pupila izquierda
+        ctx.beginPath();
+        ctx.arc(x + w / 2 - eyeOffsetX, y + eyeOffsetY, pupilRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pupila derecha
+        ctx.beginPath();
+        ctx.arc(x + w / 2 + eyeOffsetX, y + eyeOffsetY, pupilRadius, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // ========================================
+    // LÓGICA DEL JUEGO
+    // ========================================
+    
+    /**
+     * Actualiza la puntuación en la interfaz de usuario
+     * 
+     * Esta función actualiza el texto del elemento HTML que muestra
+     * la puntuación actual del jugador.
+     * 
+     * @returns {void}
+     * @see score
+     */
+    function updateScore() {
+      document.getElementById("score").textContent = `PUNTUACIÓN: ${score}`;
+    }
+
+    /**
+     * Verifica si el juego ha terminado por colisión con fantasma
+     * 
+     * Esta función:
+     * 1. Revisa si Pac-Man colisiona con algún fantasma
+     * 2. Si Pac-Man está invencible: come al fantasma y gana puntos
+     * 3. Si Pac-Man no está invencible: termina el juego
+     * 4. Los fantasmas comidos regresan a la casa de fantasmas
+     * 
+     * @returns {void}
+     * @see pacMan
+     * @see ghosts
+     * @see isInvincible
+     * @see ghostHouse
+     * @see gameOver
+     */
+    function checkGameOver() {
+      ghosts.forEach(g => {
+        if (pacMan.x === g.x && pacMan.y === g.y) {
+          if (isInvincible && !g.eaten) {
+            g.eaten = true;
+            g.x = ghostHouse.x;
+            g.y = ghostHouse.y;
+            score += 100;
+            updateScore();
+          } else if (!isInvincible && !g.eaten) {
+            gameOver = true;
+            document.getElementById("gameOver").style.display = "block";
+            cancelAnimationFrame(animationId);
+          }
+        }
+      });
+    }
+
+    /**
+     * Verifica si el jugador ha ganado el juego
+     * 
+     * El jugador gana cuando:
+     * - No quedan puntos normales para comer
+     * - No quedan pastillas especiales para comer
+     * 
+     * Si se cumple la condición de victoria:
+     * - Se marca el juego como terminado
+     * - Se muestra el mensaje de victoria
+     * - Se detiene el bucle de animación
+     * 
+     * @returns {void}
+     * @see points
+     * @see specialPoints
+     * @see gameOver
+     * @see animationId
+     */
+    function checkWinCondition() {
+      const anyPointsLeft = points.some(row => row.includes(true));
+      const anySpecialsLeft = specialPoints.length > 0;
+
+      if (!anyPointsLeft && !anySpecialsLeft) {
+        gameOver = true;
+        document.getElementById("winMessage").style.display = "block";
+        cancelAnimationFrame(animationId);
+      }
+    }
+
+    /**
+     * Mueve a Pac-Man en la dirección especificada
+     * 
+     * Esta función:
+     * 1. Calcula la nueva posición
+     * 2. Verifica que el movimiento sea válido (dentro del mapa y sin muros)
+     * 3. Actualiza la posición de Pac-Man
+     * 4. Come puntos si los encuentra
+     * 5. Come pastillas especiales si las encuentra
+     * 6. Activa la invencibilidad si come una pastilla especial
+     * 7. Actualiza la puntuación
+     * 8. Verifica la condición de victoria
+     * 
+     * @param {number} dx - Cambio en la coordenada x (-1: izquierda, 1: derecha, 0: sin cambio)
+     * @param {number} dy - Cambio en la coordenada y (-1: arriba, 1: abajo, 0: sin cambio)
+     * @returns {void}
+     * @see pacMan
+     * @see map
+     * @see points
+     * @see specialPoints
+     * @see isInvincible
+     * @see score
+     */
+    function movePacMan(dx, dy) {
+      const nx = pacMan.x + dx;
+      const ny = pacMan.y + dy;
+
+      if (nx >= 0 && nx < cols && ny >= 0 && ny < rows && map[ny][nx] === 0) {
+        pacMan.x = nx;
+        pacMan.y = ny;
+
+        // Comer punto
+        if (points[ny][nx]) {
+          points[ny][nx] = false;
+          score += 10;
+        }
+
+        // Comer pastilla especial
+        specialPoints.forEach((p, i) => {
+          if (p.x === ny && p.y === nx) {
+            score += 50;
+            specialPoints.splice(i, 1);
+
+            // Activar invencibilidad
+            isInvincible = true;
+            if (invincibilityTimeout) clearTimeout(invincibilityTimeout);
+
+            invincibilityTimeout = setTimeout(() => {
+              isInvincible = false;
+
+              // Fantasmas reaparecen 1 segundo después
+              setTimeout(() => {
+                ghosts.forEach(g => g.eaten = false);
+              }, 1000);
+            }, 5000);
+          }
+        });
+
+        updateScore();
+        checkWinCondition();
+      }
+    }
+
+    /**
+     * Mueve los fantasmas de forma aleatoria por el mapa
+     * 
+     * Para cada fantasma:
+     * 1. Verifica que no esté comido
+     * 2. Genera opciones de movimiento en las 4 direcciones
+     * 3. Filtra solo los movimientos válidos (sin muros, dentro del mapa)
+     * 4. Selecciona un movimiento aleatorio de las opciones válidas
+     * 5. Actualiza la posición del fantasma
+     * 
+     * @returns {void}
+     * @see ghosts
+     * @see map
+     * @see cols
+     * @see rows
+     */
+    function moveGhosts() {
+      ghosts.forEach(g => {
+        if (g.eaten) return; // No se mueven si están comidos
+
+        const options = [
+          { x: g.x + 1, y: g.y },
+          { x: g.x - 1, y: g.y },
+          { x: g.x, y: g.y + 1 },
+          { x: g.x, y: g.y - 1 },
+        ];
+
+        const validMoves = options.filter(opt =>
+          opt.x >= 0 && opt.x < cols &&
+          opt.y >= 0 && opt.y < rows &&
+          map[opt.y][opt.x] === 0
+        );
+
+        if (validMoves.length > 0) {
+          const next = validMoves[Math.floor(Math.random() * validMoves.length)];
+          g.x = next.x;
+          g.y = next.y;
+        }
+      });
+    }
+
+    // ========================================
+    // MANEJO DE EVENTOS
+    // ========================================
+    
+    /**
+     * Maneja las teclas presionadas para mover a Pac-Man
+     * 
+     * Esta función:
+     * 1. Verifica que el juego no haya terminado
+     * 2. Detecta las teclas de flecha presionadas
+     * 3. Llama a movePacMan con la dirección correspondiente
+     * 4. Actualiza la dirección visual de Pac-Man
+     * 
+     * Teclas soportadas:
+     * - ArrowUp: Mover hacia arriba
+     * - ArrowDown: Mover hacia abajo
+     * - ArrowLeft: Mover hacia la izquierda
+     * - ArrowRight: Mover hacia la derecha
+     * 
+     * @param {KeyboardEvent} e - Evento de tecla presionada
+     * @returns {void}
+     * @see movePacMan
+     * @see lastDirection
+     * @see gameOver
+     */
+    document.addEventListener("keydown", e => {
+      if (gameOver) return;
+      
+      if (e.key === "ArrowUp") {
+        movePacMan(0, -1);
+        lastDirection = "up";
+      }
+      if (e.key === "ArrowDown") {
+        movePacMan(0, 1);
+        lastDirection = "down";
+      }
+      if (e.key === "ArrowLeft") {
+        movePacMan(-1, 0);
+        lastDirection = "left";
+      }
+      if (e.key === "ArrowRight") {
+        movePacMan(1, 0);
+        lastDirection = "right";
+      }
+    });
+
+    // ========================================
+    // BUCLE PRINCIPAL DEL JUEGO
+    // ========================================
+    
+    /**
+     * Bucle principal del juego que se ejecuta continuamente
+     * 
+     * Este bucle:
+     * 1. Verifica que el juego no haya terminado
+     * 2. Dibuja el mapa actualizado
+     * 3. Verifica condiciones de fin de juego
+     * 4. Programa el siguiente frame de animación
+     * 
+     * Se ejecuta a la velocidad de refresco del navegador (generalmente 60 FPS)
+     * 
+     * @returns {void}
+     * @see gameOver
+     * @see drawMap
+     * @see checkGameOver
+     * @see animationId
+     */
+    function gameLoop() {
+      if (gameOver) return;
+      drawMap();
+      checkGameOver();
+      animationId = requestAnimationFrame(gameLoop);
+    }
+
+    // ========================================
+    // EFECTOS VISUALES
+    // ========================================
+    
+    /**
+     * Crea partículas flotantes para efectos visuales de fondo
+     * 
+     * Esta función:
+     * 1. Crea 20 partículas con diferentes colores
+     * 2. Las posiciona aleatoriamente en la pantalla
+     * 3. Les asigna diferentes velocidades de animación
+     * 4. Las anima flotando hacia arriba con efectos de brillo
+     * 
+     * Los colores de las partículas son:
+     * - Dorado (accent-color)
+     * - Rojo (#ff6b6b)
+     * - Cian (#4ecdc4)
+     * 
+     * @returns {void}
+     * @see particles
+     */
+    function createParticles() {
+      const particlesContainer = document.getElementById('particles');
+      const particleCount = 20;
+
+      for (let i = 0; i < particleCount; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.animationDelay = Math.random() * 6 + 's';
+        particle.style.animationDuration = (Math.random() * 3 + 3) + 's';
+        particlesContainer.appendChild(particle);
+      }
+    }
+
+    // ========================================
+    // INICIALIZACIÓN DEL JUEGO
+    // ========================================
+    
+    /**
+     * Inicializa el juego completo
+     * 
+     * Esta función:
+     * 1. Genera el mapa del juego
+     * 2. Dibuja el mapa inicial
+     * 3. Actualiza la puntuación inicial
+     * 4. Crea las partículas de fondo
+     * 5. Inicia el bucle principal del juego
+     * 6. Configura el movimiento automático de los fantasmas
+     * 
+     * Es llamada una sola vez cuando se carga la página
+     * 
+     * @returns {void}
+     * @see generateMap
+     * @see drawMap
+     * @see updateScore
+     * @see createParticles
+     * @see gameLoop
+     * @see moveGhosts
+     */
+    function initGame() {
+      generateMap();
+      drawMap();
+      updateScore();
+      createParticles();
+      
+      // Iniciar bucle del juego
+      animationId = requestAnimationFrame(gameLoop);
+      
+      // Mover fantasmas cada 200ms
+      setInterval(moveGhosts, 200);
+    }
+
+    // Iniciar el juego cuando se carga la página
+    initGame();
+  </script>
+</body>
+</html>
